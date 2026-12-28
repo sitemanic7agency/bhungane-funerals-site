@@ -24,6 +24,7 @@
   --calm:cubic-bezier(.4,0,.2,1);      /* things that move or open */
   --settle:cubic-bezier(.22,.61,.36,1); /* things that arrive */
 }
+[hidden]{display:none!important}
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:98px}
 body{margin:0;background:var(--night);color:var(--ink);font:400 16.5px/1.65 var(--sans);-webkit-tap-highlight-color:transparent;overflow-x:clip}
