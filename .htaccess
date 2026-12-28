@@ -1,7 +1,7 @@
 # Only used if the site ever moves to GoDaddy (Apache) settings
 RewriteEngine On
 RewriteCond %{HTTPS} !=on [OR]
-RewriteCond %{HTTP_HOST} !^www\. [NC]
+RewriteCond %{HTTP_HOST} ^www\. [NC]
 RewriteRule ^ https://bhunganefunerals.co.za%{REQUEST_URI} [L,R=301]
 ErrorDocument 404 /404.html
 AddType text/plain .txt
