@@ -10,7 +10,7 @@
   /* Every word this script writes, in both languages */
   const zu = root.lang === 'zu';
   const L = zu ? {
-    more: 'Bona yonke imininingwane', less: 'Fihla imininingwane', ask: 'Sibuze', month: '/ ngenyanga',
+    ask: 'Sibuze', month: '/ ngenyanga',
     one: 'Ilungu elilodwa 18–64', oneOld: 'Ilungu elilodwa 65–94', fam: 'Umndeni', famOld: ', ilungu 65–94',
     mOne: (d) => `Sawubona, ngicela ukubuza ngohlelo lwe-${d.plan} luka-${d.single} ngenyanga.`,
     mOld: (d) => `Sawubona, ngicela ukubuza ngohlelo lwe-${d.plan} lwelungu elineminyaka engu-65 kuya ku-94 luka-${d.senior} ngenyanga.`,
@@ -20,7 +20,7 @@
     urgent: 'Sawubona Bhunganeh Funerals — kukhona oshonile futhi umndeni wami udinga usizo manje.',
     about: (n) => `Sawubona Bhunganeh Funerals — ngicela ukubuza ngalokhu: ${n}.`, name: 'Igama: ', phone: 'Ucingo: '
   } : {
-    more: 'See full details', less: 'Hide details', ask: 'Ask us', month: '/ month',
+    ask: 'Ask us', month: '/ month',
     one: 'Single member 18–64', oneOld: 'Single member 65–94', fam: 'Family', famOld: ', member 65–94',
     mOne: (d) => `Hi, I would like to ask about the ${d.plan} plan at ${d.single} a month.`,
     mOld: (d) => `Hi, I would like to ask about the ${d.plan} plan for a member aged 65 to 94 at ${d.senior} a month.`,
@@ -48,13 +48,6 @@
     } else if (at) root.classList.add('lit');
   } catch (_) { /* private mode */ }
 
-  /* From 18:00 to 07:59 in Durban, calling comes first and WhatsApp second. */
-  const setHour = () => {
-    const h = (new Date().getUTCHours() + 2) % 24;
-    root.classList.toggle('night', h >= 18 || h < 8);
-  };
-  setHour(); setInterval(setHour, 60000);
-
   /* Things that open and close */
   const toggle = (box, btn, open) => {
     box.classList.toggle('open', open);
@@ -64,13 +57,32 @@
     const b = $('button', qa);
     b.addEventListener('click', () => toggle(qa, b, !qa.classList.contains('open')));
   });
-  $$('.plan').forEach((card) => {
-    const b = $('.more', card);
+  /* Plans: one open at a time. The plan you tapped stays under your finger
+     while the one above it closes. */
+  const wide = matchMedia('(min-width:1000px)');
+  const plans = $$('.plan');
+  const hold = (el) => {
+    const y = el.getBoundingClientRect().top, t0 = performance.now();
+    const step = (t) => {
+      scrollBy(0, el.getBoundingClientRect().top - y);
+      if (t - t0 < 520) held = requestAnimationFrame(step);
+    };
+    cancelAnimationFrame(held); held = requestAnimationFrame(step);
+  };
+  let held = 0;
+  addEventListener('touchmove', () => cancelAnimationFrame(held), { passive: true });
+  addEventListener('wheel', () => cancelAnimationFrame(held), { passive: true });
+  plans.forEach((card) => {
+    const b = $('.opt', card);
     b.addEventListener('click', () => {
-      const open = !card.classList.contains('open');
-      toggle(card, b, open);
-      $('span', b).textContent = open ? L.less : L.more;
+      const open = wide.matches || !card.classList.contains('open');
+      if (!wide.matches) hold(b);
+      plans.forEach((c) => toggle(c, $('.opt', c), c === card && open));
     });
+  });
+  /* Wide screens always show one plan */
+  wide.addEventListener('change', () => {
+    if (wide.matches && plans.length && !$('.plan.open')) toggle(plans[0], $('.opt', plans[0]), true);
   });
 
   /* Menu on phones and tablets */
@@ -90,17 +102,16 @@
       const { who, age } = read();
       $$('.plan').forEach((card) => {
         const d = card.dataset, fam = who !== 'single', m = who === 'big' ? 'M+13' : 'M+9', sum = who === 'big' ? d.big : d.family, old = age === 'senior';
-        const box = $('.price', card);
         const fill = () => {
           $('.who', card).textContent = fam ? `${L.fam} ${m}${old ? L.famOld : ''}` : (old ? L.oneOld : L.one);
-          $('.fig', box).textContent = fam ? (old ? L.ask : sum) : (old ? d.senior : d.single);
-          $('.unit', box).textContent = fam && old ? '' : L.month;
+          $$('.amt', card).forEach((x) => { x.textContent = fam ? (old ? L.ask : sum) : (old ? d.senior : d.single); });
+          $('.unit', card).textContent = fam && old ? '' : L.month;
           $('.ask', card).href = wa((fam ? (old ? L.mFamOld : L.mFam) : (old ? L.mOld : L.mOne))(d, m, sum));
-          box.classList.remove('swap');
+          card.classList.remove('swap');
         };
         if (now) return fill();
-        box.classList.add('swap');
-        clearTimeout(card.t); card.t = setTimeout(fill, 360);
+        card.classList.add('swap');
+        clearTimeout(card.t); card.t = setTimeout(fill, 300);
       });
     };
     pick.addEventListener('change', () => draw(false));
@@ -178,17 +189,20 @@
     rv.forEach((x) => io.observe(x));
   } else rv.forEach((x) => x.classList.add('in'));
 
-  /* Floating button stays out of the way of the hero, the quote form and the footer */
-  const pills = $$('.pill');
-  const zones = $$('[data-nopill]');
-  if (pills.length && 'IntersectionObserver' in window) {
+  /* Floating Call and WhatsApp icons: hidden while the same buttons are on
+     screen, and while they would sit on top of the plan buttons. */
+  const dock = $('.dock');
+  if (dock && 'IntersectionObserver' in window) {
     const seen = new Set();
-    const io = new IntersectionObserver((es) => {
+    const watch = (rootMargin) => new IntersectionObserver((es) => {
       es.forEach((x) => (x.isIntersecting ? seen.add(x.target) : seen.delete(x.target)));
-      pills.forEach((p) => p.classList.toggle('show', !seen.size));
-    }, { rootMargin: '0px 0px -40px 0px' });
-    zones.forEach((z) => io.observe(z));
-  }
+      const near = [...seen].some((x) => x.dataset.nopill !== 'near' || innerWidth < 1360);
+      dock.classList.toggle('show', !near);
+    }, { rootMargin });
+    const any = watch('0px 0px -40px 0px'), low = watch('-76% 0px 0px 0px');
+    $$('[data-nopill]').forEach((z) => (z.dataset.nopill === 'near' ? low : any).observe(z));
+    if (!$('[data-nopill]')) dock.classList.add('show');
+  } else if (dock) dock.classList.add('show');
 
   /* Mark the section being read in the menu */
   const links = $$('.nav a[href^="#"]');
