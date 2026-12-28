@@ -1,20 +1,11 @@
-# Bhunganeh Funerals — website
+# Bhunganeh Funerals website
 
-Plain HTML/CSS/JS, no build step. See `styles/main.css` for the responsive
-stylesheet (breakpoints at 700px and 1024px) and `scripts/main.js` for the
-WhatsApp/quote-composer logic.
+Live at https://bhunganefunerals.co.za/ (GitHub Pages, from the `main` branch). Plain HTML, CSS and JS, no build step.
 
-## Structure
+- `index.html`, `services.html`: English
+- `isizulu.html`, `isizulu-services.html`: the same pages in isiZulu. They carry `noindex` until a first-language speaker has checked the translation. When you change wording or prices, change both languages.
+- `css/site.css`, `js/site.js`: shared styles and behaviour
+- `llms.txt`, `robots.txt`, `sitemap.xml`: for search engines and AI assistants. Plan prices also appear in `llms.txt` and in the structured data in `index.html`.
+- `CNAME`: the live domain. Do not delete.
 
-```
-index.html       Home page
-services.html    Services page
-404.html         Custom 404
-styles/main.css  Shared stylesheet
-scripts/main.js  Shared behavior
-assets/          Images
-.htaccess        Apache config (HTTPS redirect, caching, gzip) for GoDaddy-style hosting
-```
-
-No server, no dependencies. Every contact action resolves to a `tel:`,
-`wa.me`, or Gmail-compose URL — no backend needed.
+The previous site is on the `backup-before-december-2026` branch.
