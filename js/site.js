@@ -57,6 +57,13 @@
     const b = $('button', qa);
     b.addEventListener('click', () => toggle(qa, b, !qa.classList.contains('open')));
   });
+  /* Immediate need: the number opens a choice of phone call or WhatsApp */
+  const num = $('.num');
+  if (num) {
+    const now = num.closest('.now');
+    num.addEventListener('click', () => toggle(now, num, !now.classList.contains('open')));
+  }
+
   /* Plans: one open at a time. The plan you tapped stays under your finger
      while the one above it closes. */
   const wide = matchMedia('(min-width:1000px)');
